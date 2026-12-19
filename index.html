@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PM Monitor — Gateway Tarakan (SNT GW05 &amp; SNL5)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="data/pm-data.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Desktop / Tablet Slim Navy Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand" title="PM Monitor Pro">
+        <div class="brand-logo">PM</div>
+        <span class="brand-text">PM Monitor</span>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-view="overview" title="Dashboard Overview">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-item" data-view="calendar" title="Jadwal Harian, Mingguan & Bulanan">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span>Jadwal PM</span>
+        </button>
+        <button class="nav-item" data-view="notifications" title="Maintenance Schedule Notifications & WhatsApp">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span>Notifikasi WA</span>
+          <span class="nav-badge" id="navNotifBadge">0</span>
+        </button>
+        <button class="nav-item" data-view="history" title="Maintenance History">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+          <span>History</span>
+        </button>
+        <button class="nav-item" data-view="settings" title="Sync SharePoint & Pengaturan WhatsApp">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Sync &amp; WA</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="nav-item" id="themeToggleDesktop" title="Ganti Tema Terang / Gelap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <span>Tema</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-wrapper">
+      <!-- Top Header -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="mobile-brand">PM</div>
+          <div>
+            <h1 class="page-title" id="pageTitle">PM Monitor — Gateway Tarakan</h1>
+            <div class="page-breadcrumb">
+              <span id="breadcrumbText">SNT (GW05) &amp; SNL (TRK / SNL5)</span>
+              <span class="dot-sep">•</span>
+              <span id="syncStatusText" class="sync-pill">Data siap</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- SNT / SNL Strict Division Switcher -->
+        <div class="unit-switcher" role="tablist" aria-label="Pilih Unit">
+          <button class="unit-btn active" data-unit="SNT" id="btnUnitSNT">
+            <span class="unit-dot snt"></span>
+            <span>SNT • GW05</span>
+            <small id="countBadgeSNT">0</small>
+          </button>
+          <button class="unit-btn" data-unit="SNL" id="btnUnitSNL">
+            <span class="unit-dot snl"></span>
+            <span>SNL • TRK</span>
+            <small id="countBadgeSNL">0</small>
+          </button>
+        </div>
+
+        <div class="topbar-actions">
+          <button class="btn btn-primary btn-sm" id="btnAddScheduleTop" title="Tambah Jadwal PM Baru">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span class="hide-xs">Tambah Jadwal</span>
+          </button>
+          <button class="btn btn-outline btn-sm" id="btnExportCsv" title="Export CSV">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span class="hide-xs">Export</span>
+          </button>
+          <button class="btn btn-outline btn-sm" id="btnSyncNow" title="Muat Data Terbaru Hasil Auto-Sync SharePoint">
+            <svg class="sync-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+            <span class="hide-xs">Refresh Data</span>
+          </button>
+          <button class="icon-btn" id="btnBellNotif" title="Notifikasi Jatuh Tempo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span class="bell-count" id="bellCount">0</span>
+          </button>
+          <button class="icon-btn hide-desktop" id="themeToggleMobile" title="Ganti Tema">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Dual Unit Quick Comparison Strip (Always clearly separates SNT vs SNL) -->
+      <div class="division-banner">
+        <div class="division-card snt" id="divCardSNT">
+          <div class="div-head">
+            <span class="div-tag">SNT — Gateway Tarakan (GW05)</span>
+            <span class="div-meta" id="divMetaSNT">-</span>
+          </div>
+          <div class="div-stats" id="divStatsSNT">Memuat...</div>
+        </div>
+        <div class="division-card snl" id="divCardSNL">
+          <div class="div-head">
+            <span class="div-tag">SNL — Site Tarakan (TRK / SNL5)</span>
+            <span class="div-meta" id="divMetaSNL">-</span>
+          </div>
+          <div class="div-stats" id="divStatsSNL">Memuat...</div>
+        </div>
+      </div>
+
+      <!-- Global Filter Bar -->
+      <section class="filter-bar" id="filterBar">
+        <div class="filter-group">
+          <label>Eksekutor / Tim</label>
+          <select id="filterSite"><option value="ALL">Semua Eksekutor</option></select>
+        </div>
+        <div class="filter-group">
+          <label>Equipment</label>
+          <select id="filterEquipment"><option value="ALL">Semua Perangkat</option></select>
+        </div>
+        <div class="filter-group">
+          <label>Bulan</label>
+          <select id="filterMonth"><option value="ALL">Semua Bulan</option></select>
+        </div>
+        <div class="filter-group">
+          <label>Status</label>
+          <select id="filterStatus">
+            <option value="ALL">Semua Status</option>
+            <option value="Overdue">Overdue (Terlambat)</option>
+            <option value="DueToday">Jatuh Tempo Hari Ini / Minggu Ini</option>
+            <option value="DueSoon">Segera Jatuh Tempo</option>
+            <option value="Scheduled">Terjadwal (Plan)</option>
+            <option value="Done">Selesai (Done)</option>
+          </select>
+        </div>
+        <div class="filter-group search-group">
+          <label>Cari Pekerjaan / Eksekutor</label>
+          <input type="search" id="filterSearch" placeholder="Cari tugas, kode, teknisi..." />
+        </div>
+        <div class="filter-group refdate-group">
+          <label>Tanggal Acuan</label>
+          <input type="date" id="refDateInput" />
+        </div>
+      </section>
+
+      <!-- VIEW 1: OVERVIEW -->
+      <main class="view-section active" id="view-overview">
+        <!-- 4 Vibrant KPI Cards (like photo 2 & 3) -->
+        <div class="kpi-grid">
+          <div class="kpi-card kpi-red" data-quick-filter="Overdue">
+            <div class="kpi-info">
+              <span class="kpi-label">Overdue (Terlambat)</span>
+              <span class="kpi-sub" id="kpiOverdueSub">Perlu tindakan segera</span>
+            </div>
+            <div class="kpi-val" id="kpiOverdue">0</div>
+          </div>
+          <div class="kpi-card kpi-amber" data-quick-filter="DueToday">
+            <div class="kpi-info">
+              <span class="kpi-label">Jatuh Tempo / Minggu Ini</span>
+              <span class="kpi-sub" id="kpiDueSub">Jadwal aktif berjalan</span>
+            </div>
+            <div class="kpi-val" id="kpiDue">0</div>
+          </div>
+          <div class="kpi-card kpi-blue" data-quick-filter="Scheduled">
+            <div class="kpi-info">
+              <span class="kpi-label">Terjadwal (Upcoming)</span>
+              <span class="kpi-sub" id="kpiScheduledSub">Rencana berikutnya</span>
+            </div>
+            <div class="kpi-val" id="kpiScheduled">0</div>
+          </div>
+          <div class="kpi-card kpi-green" data-quick-filter="Done">
+            <div class="kpi-info">
+              <span class="kpi-label">Selesai / Compliance</span>
+              <span class="kpi-sub" id="kpiDoneSub">Realisasi selesai</span>
+            </div>
+            <div class="kpi-val" id="kpiDone">0</div>
+          </div>
+        </div>
+
+        <!-- Split Main Content: Schedule Table + Right Summary Sidebar -->
+        <div class="overview-split">
+          <!-- Left: Preventive Maintenance Schedule Table / Cards -->
+          <div class="card panel-schedule">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Preventive Maintenance Schedule — <span class="active-unit-label">SNT</span></h2>
+                <p class="card-subtitle" id="scheduleCountDesc">Menampilkan jadwal pemeliharaan perangkat</p>
+              </div>
+              <div class="header-right-group">
+                <button class="btn btn-primary btn-xs" id="btnAddScheduleOverview">+ Tambah Jadwal</button>
+                <div class="segmented-sm">
+                  <button class="seg-btn active" data-schedule-tab="upcoming">Perlu Tindak Lanjut &amp; Plan</button>
+                  <button class="seg-btn" data-schedule-tab="all">Semua</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="table-wrap desktop-only-table">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Pekerjaan</th>
+                    <th>Site / Lokasi</th>
+                    <th>Equipment</th>
+                    <th>Jadwal (Week &amp; Tanggal)</th>
+                    <th>Eksekutor</th>
+                    <th>Status</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="overviewTableBody"></tbody>
+              </table>
+            </div>
+
+            <!-- Mobile Card List -->
+            <div class="mobile-card-list" id="overviewMobileList"></div>
+
+            <div class="card-footer pagination-bar">
+              <span id="overviewPageInfo">Menampilkan 0 data</span>
+              <div class="page-btns">
+                <button class="btn btn-outline btn-xs" id="btnPrevPage">Prev</button>
+                <button class="btn btn-outline btn-xs" id="btnNextPage">Next</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Panel: Today's Tasks + This Month Summary + Site Load (like Photo 1 & 3) -->
+          <div class="right-column">
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">Jadwal Hari Ini &amp; Jatuh Tempo</h3>
+                <span class="pill-count" id="todayTasksCount">0</span>
+              </div>
+              <div class="task-mini-list" id="todayTasksList"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">Ringkasan Bulan Aktif</h3>
+                <span class="muted-text" id="activeMonthLabel">-</span>
+              </div>
+              <div class="summary-2x2">
+                <div class="sum-box blue">
+                  <strong id="sumScheduled">0</strong>
+                  <span>TERJADWAL</span>
+                </div>
+                <div class="sum-box green">
+                  <strong id="sumCompleted">0</strong>
+                  <span>SELESAI</span>
+                </div>
+                <div class="sum-box amber">
+                  <strong id="sumPending">0</strong>
+                  <span>PENDING</span>
+                </div>
+                <div class="sum-box red">
+                  <strong id="sumOverdue">0</strong>
+                  <span>OVERDUE</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">Progress Per Equipment (<span class="active-unit-label">SNT</span> Tarakan)</h3>
+              </div>
+              <div class="site-load-list" id="siteLoadList"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Analytics Row: PM Types + Compliance Trend (like Photo 3) -->
+        <div class="analytics-grid">
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Frekuensi / Periode Pemeliharaan</h3>
+              <span class="muted-text">Berdasarkan periode Excel</span>
+            </div>
+            <div class="pm-types-grid" id="pmTypesGrid"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Compliance Trend (<span class="active-unit-label">SNT</span>)</h3>
+                <p class="card-subtitle">Persentase penyelesaian PM Jan–Des 2026</p>
+              </div>
+              <span class="compliance-badge" id="overallComplianceBadge">0%</span>
+            </div>
+            <div class="chart-container" id="complianceChart"></div>
+          </div>
+        </div>
+      </main>
+
+      <!-- VIEW 2: CALENDAR (HARIAN / MINGGUAN / BULANAN) -->
+      <section class="view-section" id="view-calendar">
+        <div class="card calendar-shell">
+          <div class="calendar-toolbar">
+            <div class="cal-nav">
+              <button class="btn btn-outline btn-sm" id="calPrev">&lsaquo;</button>
+              <h2 class="cal-heading" id="calHeading">Desember 2026</h2>
+              <button class="btn btn-outline btn-sm" id="calNext">&rsaquo;</button>
+              <button class="btn btn-outline btn-xs" id="calToday">Hari Ini</button>
+            </div>
+            <div class="cal-mode-pills">
+              <button class="btn btn-primary btn-xs" id="btnAddScheduleCal">+ Jadwal</button>
+              <button class="mode-pill" data-cal-mode="day">Harian</button>
+              <button class="mode-pill" data-cal-mode="week">Mingguan</button>
+              <button class="mode-pill active" data-cal-mode="month">Bulanan</button>
+            </div>
+          </div>
+
+          <div class="cal-legend">
+            <span><i class="dot green"></i>Selesai (On time)</span>
+            <span><i class="dot violet"></i>Selesai (Mundur)</span>
+            <span><i class="dot amber"></i>Jatuh Tempo / Minggu Ini</span>
+            <span><i class="dot red"></i>Overdue</span>
+            <span><i class="dot blue"></i>Terjadwal</span>
+          </div>
+
+          <div id="calendarRenderArea"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: DASHBOARD MAINTENANCE SCHEDULE NOTIFICATIONS (WHATSAPP) -->
+      <section class="view-section" id="view-notifications">
+        <div class="notif-header-bar">
+          <div>
+            <h2>Dashboard Maintenance Schedule Notifications</h2>
+            <p class="card-subtitle">Pantau jadwal maintenance jatuh tempo &amp; kirim notifikasi otomatis atau instan ke WhatsApp (terpisah SNT &amp; SNL)</p>
+          </div>
+          <div class="notif-actions">
+            <button class="btn btn-outline btn-sm" id="btnRunDueCheck">Cek Jatuh Tempo</button>
+            <button class="btn btn-wa btn-sm" id="btnSendDigestUnit">Broadcast Digest WA (<span class="active-unit-label">SNT</span>)</button>
+          </div>
+        </div>
+
+        <div class="wa-auto-banner" id="waAutoBanner">
+          <div>
+            <strong>Auto-Kirim WhatsApp Terjadwal (GitHub Actions)</strong>
+            <span class="muted-text">Jadwal jatuh tempo &amp; jadwal baru otomatis dikirim ke semua nomor penerima (minimal 4 nomor/unit) setiap jam lewat GitHub Secrets tanpa server lokal.</span>
+          </div>
+          <button class="btn btn-outline btn-xs" id="btnGoWaSettings">Atur 4+ Nomor</button>
+        </div>
+
+        <div class="notif-grid">
+          <!-- Left: Due & Overdue Alert Queue -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Antrean Jatuh Tempo &amp; Overdue — <span class="active-unit-label">SNT</span></h3>
+                <p class="card-subtitle" id="notifQueueSubtitle">Jadwal yang perlu dikirim pengingat WhatsApp</p>
+              </div>
+              <div class="segmented-sm">
+                <button class="seg-btn active" data-notif-filter="ALL">Semua</button>
+                <button class="seg-btn" data-notif-filter="Overdue">Overdue</button>
+                <button class="seg-btn" data-notif-filter="DueSoon">H-0 s/d H-7</button>
+              </div>
+            </div>
+            <div class="notif-queue-list" id="notifQueueList"></div>
+          </div>
+
+          <!-- Right: WhatsApp Composer & Sent Delivery Log -->
+          <div class="right-column">
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">Preview &amp; Kirim Pesan WhatsApp</h3>
+                <span class="wa-provider-pill" id="waProviderBadge">Mode: WA Direct</span>
+              </div>
+              <div class="wa-composer">
+                <div class="wa-recipients-box">
+                  <div class="wa-recipients-head">
+                    <label>Penerima Aktif (<span class="active-unit-label">SNT</span>) — <span id="waActiveNumCount">0</span> Nomor</label>
+                    <button type="button" class="link-btn" id="btnEditRecipientsInline">Kelola Nomor</button>
+                  </div>
+                  <div class="wa-recipient-chips" id="waRecipientChips"></div>
+                </div>
+                <label>Atau Nomor Tambahan Manual (opsional, contoh: 0812xxxx)</label>
+                <input type="text" id="waComposerTarget" placeholder="Kosongkan untuk kirim ke daftar penerima di atas" />
+                <label>Isi Pesan Notifikasi</label>
+                <textarea id="waComposerMsg" rows="7"></textarea>
+                <div class="wa-composer-btns">
+                  <button class="btn btn-wa btn-sm" id="btnWaBroadcastAll">Kirim ke Semua Nomor</button>
+                  <button class="btn btn-outline btn-sm" id="btnWaOpenDirect">Kirim 1 Nomor / Manual</button>
+                  <button class="btn btn-outline btn-sm" id="btnWaCopyMsg">Salin Pesan</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">Riwayat Terkirim di WhatsApp</h3>
+                <span class="pill-count" id="waLogCount">0</span>
+              </div>
+              <div class="wa-log-list" id="waLogList"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: MAINTENANCE HISTORY -->
+      <section class="view-section" id="view-history">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Maintenance History — <span class="active-unit-label">SNT</span></h2>
+              <p class="card-subtitle">Riwayat pekerjaan selesai, ketepatan waktu (On time / Mundur), reschedule, &amp; nomor laporan</p>
+            </div>
+            <div class="segmented-sm">
+              <button class="seg-btn active" data-hist-filter="ALL">Semua Selesai</button>
+              <button class="seg-btn" data-hist-filter="On time">On time</button>
+              <button class="seg-btn" data-hist-filter="Mundur">Mundur</button>
+              <button class="seg-btn" data-hist-filter="Reschedule">Reschedule</button>
+            </div>
+          </div>
+
+          <div class="history-summary-strip" id="historySummaryStrip"></div>
+
+          <div class="table-wrap desktop-only-table">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Tanggal Realisasi</th>
+                  <th>Plan Window</th>
+                  <th>Site / Lokasi</th>
+                  <th>Pekerjaan &amp; Equipment</th>
+                  <th>Eksekutor</th>
+                  <th>Ketepatan</th>
+                  <th>No. Report &amp; Catatan</th>
+                </tr>
+              </thead>
+              <tbody id="historyTableBody"></tbody>
+            </table>
+          </div>
+          <div class="mobile-card-list" id="historyMobileList"></div>
+
+          <div class="card-footer pagination-bar">
+            <span id="historyPageInfo">Menampilkan 0 riwayat</span>
+            <div class="page-btns">
+              <button class="btn btn-outline btn-xs" id="btnHistPrev">Prev</button>
+              <button class="btn btn-outline btn-xs" id="btnHistNext">Next</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: SYNC SHAREPOINT & WHATSAPP SETTINGS -->
+      <section class="view-section" id="view-settings">
+        <div class="settings-grid">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Sumber Data SharePoint (Auto-Sync Online)</h2>
+                <p class="card-subtitle">Data diperbarui otomatis setiap 1 jam oleh GitHub Actions dari 2 link SharePoint Excel (terpisah SNT &amp; SNL)</p>
+              </div>
+              <button class="btn btn-primary btn-sm" id="btnSyncSettings">Muat Data Terbaru</button>
+            </div>
+            <div class="settings-body">
+              <div class="source-item">
+                <span class="div-tag snt">Link 1 — SNT</span>
+                <a id="linkSntAnchor" target="_blank" rel="noopener">SharePoint SNT Excel</a>
+                <small id="metaSntSync">-</small>
+              </div>
+              <div class="source-item">
+                <span class="div-tag snl">Link 2 — SNL</span>
+                <a id="linkSnlAnchor" target="_blank" rel="noopener">SharePoint SNL Excel</a>
+                <small id="metaSnlSync">-</small>
+              </div>
+              <div class="upload-fallback">
+                <h4>Kelola Jadwal Tambahan dari Website (<span id="customScheduleCount">0</span> Jadwal)</h4>
+                <p class="muted-text">Jadwal yang ditambahkan langsung di website tersimpan otomatis di browser. Export/Import JSON atau hubungkan GitHub Token agar tampil di semua perangkat &amp; ikut auto-kirim WA.</p>
+                <div class="inline-btn-row">
+                  <button type="button" class="btn btn-primary btn-xs" id="btnAddScheduleSettings">+ Tambah Jadwal PM</button>
+                  <button type="button" class="btn btn-outline btn-xs" id="btnExportCustomJson">Export custom-schedules.json</button>
+                  <label class="btn btn-outline btn-xs" style="cursor:pointer">
+                    Import JSON
+                    <input type="file" id="importCustomJson" accept=".json" style="display:none" />
+                  </label>
+                </div>
+                <details class="gh-sync-details">
+                  <summary>Sync Langsung ke GitHub (Opsional — Semua HP &amp; Auto-Kirim WA)</summary>
+                  <div class="gh-sync-body">
+                    <div class="form-row-2">
+                      <div class="form-row">
+                        <label>Repository (owner/nama-repo)</label>
+                        <input type="text" id="ghRepo" placeholder="contoh: budi/pm-monitor-tarakan" />
+                      </div>
+                      <div class="form-row">
+                        <label>Branch</label>
+                        <input type="text" id="ghBranch" value="main" placeholder="main" />
+                      </div>
+                    </div>
+                    <div class="form-row">
+                      <label>GitHub Personal Access Token (izin Contents: Read &amp; Write)</label>
+                      <input type="password" id="ghToken" placeholder="ghp_... atau github_pat_..." />
+                    </div>
+                    <p class="muted-text" style="margin:0">Token hanya tersimpan di browser Anda (<code>localStorage</code>) dan tidak pernah di-upload ke GitHub.</p>
+                    <div class="inline-btn-row">
+                      <button type="button" class="btn btn-outline btn-xs" id="btnSaveGhCfg">Simpan Koneksi GitHub</button>
+                      <button type="button" class="btn btn-primary btn-xs" id="btnPushCustomToGh">Upload Jadwal ke GitHub Sekarang</button>
+                    </div>
+                  </div>
+                </details>
+              </div>
+              <div class="upload-fallback">
+                <h4>Import Manual File Excel (.xlsx)</h4>
+                <p class="muted-text">Unggah file Excel terbaru dari SharePoint langsung di browser untuk memperbarui tampilan secara instan.</p>
+                <div class="upload-row">
+                  <label class="upload-box">
+                    <span>Upload Excel SNT (.xlsx)</span>
+                    <input type="file" id="uploadSntFile" accept=".xlsx,.xls" />
+                  </label>
+                  <label class="upload-box">
+                    <span>Upload Excel SNL (.xlsx)</span>
+                    <input type="file" id="uploadSnlFile" accept=".xlsx,.xls" />
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Pengaturan Notifikasi WhatsApp (Minimal 4 Nomor)</h2>
+                <p class="card-subtitle">Atur minimal 4 nomor penerima per unit (bisa tambah lebih dari 4). Auto-kirim terjadwal berjalan di GitHub Actions memakai GitHub Secrets.</p>
+              </div>
+            </div>
+            <form class="settings-form" id="waConfigForm">
+              <div class="wa-unit-group">
+                <div class="wa-unit-head">
+                  <span class="div-tag snt">Penerima WA — SNT (GW05)</span>
+                  <div class="inline-btn-row">
+                    <button type="button" class="btn btn-outline btn-xs" id="btnCopySecretSnt">Salin Secret SNT</button>
+                    <button type="button" class="btn btn-outline btn-xs" id="btnAddNumSnt">+ Tambah Nomor</button>
+                  </div>
+                </div>
+                <div class="wa-num-list" id="cfgSntNumbersList"></div>
+              </div>
+
+              <div class="wa-unit-group">
+                <div class="wa-unit-head">
+                  <span class="div-tag snl">Penerima WA — SNL (TRK)</span>
+                  <div class="inline-btn-row">
+                    <button type="button" class="btn btn-outline btn-xs" id="btnCopySecretSnl">Salin Secret SNL</button>
+                    <button type="button" class="btn btn-outline btn-xs" id="btnAddNumSnl">+ Tambah Nomor</button>
+                  </div>
+                </div>
+                <div class="wa-num-list" id="cfgSnlNumbersList"></div>
+              </div>
+
+              <div class="form-row">
+                <label>Pengingat Otomatis H- (Hari sebelum jatuh tempo)</label>
+                <input type="number" id="cfgRemDays" min="0" max="14" value="3" />
+              </div>
+
+              <div class="wa-secret-note">
+                <strong>Cara aktifkan Auto-Kirim WA 24/7 (tanpa server lokal):</strong>
+                Klik <em>Salin Secret SNT / SNL</em> di atas, lalu tempel ke GitHub <strong>Settings → Secrets and variables → Actions</strong> sebagai <code>WA_SNT_NUMBERS</code>, <code>WA_SNL_NUMBERS</code>, <code>WA_PROVIDER</code> (mis. <code>fonnte</code>), dan <code>WA_API_TOKEN</code>.
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Simpan Daftar Nomor</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Mobile Bottom Navigation Bar (HP View) -->
+    <nav class="mobile-bottom-nav" id="mobileBottomNav">
+      <button class="m-nav-item active" data-view="overview">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span>Overview</span>
+      </button>
+      <button class="m-nav-item" data-view="calendar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span>Jadwal</span>
+      </button>
+      <button class="m-nav-item" data-view="notifications">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span>WA Notif</span>
+      </button>
+      <button class="m-nav-item" data-view="history">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+        <span>History</span>
+      </button>
+      <button class="m-nav-item" data-view="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        <span>Sync/WA</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Task Detail Modal -->
+  <div class="modal-backdrop" id="taskModal" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="badge" id="modalUnitBadge">SNT</span>
+          <h3 id="modalTitle">Detail Pekerjaan</h3>
+        </div>
+        <button class="icon-btn" id="btnCloseModal">&times;</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-footer modal-footer-between">
+        <div class="inline-btn-row" id="modalCustomActions" hidden>
+          <button class="btn btn-outline btn-sm" id="btnModalEditTask">Edit</button>
+          <button class="btn btn-danger-outline btn-sm" id="btnModalDeleteTask">Hapus</button>
+        </div>
+        <div class="inline-btn-row" style="margin-left:auto">
+          <button class="btn btn-wa btn-sm" id="btnModalSendWa">Kirim WA ke Penerima</button>
+          <button class="btn btn-outline btn-sm" id="btnModalClose2">Tutup</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Edit PM Schedule Modal -->
+  <div class="modal-backdrop" id="scheduleModal" hidden>
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <div>
+          <span class="badge blue" id="schedModalBadge">Jadwal Baru</span>
+          <h3 id="schedModalTitle">Tambah Jadwal PM Baru</h3>
+        </div>
+        <button class="icon-btn" id="btnCloseSchedModal">&times;</button>
+      </div>
+      <form id="scheduleForm">
+        <div class="modal-body">
+          <input type="hidden" id="schedId" />
+          <div class="form-row">
+            <label>Unit *</label>
+            <select id="schedUnit" required>
+              <option value="SNT">SNT — Gateway Tarakan (GW05)</option>
+              <option value="SNL">SNL — Site Tarakan (TRK)</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label>Kode Site *</label>
+            <input type="text" id="schedSiteCode" required placeholder="GW05 / TRK" />
+          </div>
+          <div class="form-row modal-field-full">
+            <label>Nama Pekerjaan / Maintenance Task *</label>
+            <input type="text" id="schedTask" required placeholder="contoh: General PM UPS / Cleaning Filter AC" />
+          </div>
+          <div class="form-row">
+            <label>Equipment / Perangkat *</label>
+            <input type="text" id="schedEquipment" list="equipmentDatalist" required placeholder="AC, Genset, UPS, RF..." />
+            <datalist id="equipmentDatalist"></datalist>
+          </div>
+          <div class="form-row">
+            <label>Periode</label>
+            <input type="text" id="schedPeriod" placeholder="contoh: 1of12, Monthly, Weekly, Ad-hoc" />
+          </div>
+          <div class="form-row">
+            <label>Tanggal Mulai *</label>
+            <input type="date" id="schedStartDate" required />
+          </div>
+          <div class="form-row">
+            <label>Tanggal Batas (End Date) *</label>
+            <input type="date" id="schedEndDate" required />
+          </div>
+          <div class="modal-field full" id="schedWeekPreview">Week &amp; Bulan akan terhitung otomatis dari tanggal mulai.</div>
+          <div class="form-row">
+            <label>Lokasi</label>
+            <input type="text" id="schedLocation" placeholder="Tarakan" />
+          </div>
+          <div class="form-row">
+            <label>Eksekutor / PIC</label>
+            <input type="text" id="schedExecutor" placeholder="contoh: Faisal, Deval &amp; Bahrul" />
+          </div>
+          <div class="form-row">
+            <label>Shift</label>
+            <select id="schedShift">
+              <option value="1">Shift 1</option>
+              <option value="2">Shift 2</option>
+              <option value="3">Shift 3</option>
+              <option value="">Non-Shift</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label>Status PM</label>
+            <select id="schedPmStatus">
+              <option value="">Pending / Terjadwal</option>
+              <option value="Done">Done (Selesai)</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label>Tanggal Realisasi (jika Done)</label>
+            <input type="date" id="schedRealDate" />
+          </div>
+          <div class="form-row">
+            <label>No. Report (opsional)</label>
+            <input type="text" id="schedReportNo" placeholder="contoh: 001/GSM/GW05/..." />
+          </div>
+          <div class="form-row modal-field-full">
+            <label>Catatan</label>
+            <input type="text" id="schedNotes" placeholder="Catatan tambahan atau instruksi..." />
+          </div>
+          <div class="form-row modal-field-full checkbox-row-inline">
+            <label><input type="checkbox" id="schedSendWaAfter" checked /> Langsung buka broadcast WA ke semua nomor penerima setelah jadwal disimpan</label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline btn-sm" id="btnCancelSchedModal">Batal</button>
+          <button type="submit" class="btn btn-primary btn-sm" id="btnSaveSchedModal">Simpan Jadwal PM</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- WhatsApp Multi-Number Broadcast Modal -->
+  <div class="modal-backdrop" id="waBroadcastModal" hidden>
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <div>
+          <span class="badge green" id="bcastUnitBadge">SNT</span>
+          <h3 id="bcastTitle">Broadcast Notifikasi WhatsApp</h3>
+        </div>
+        <button class="icon-btn" id="btnCloseBcastModal">&times;</button>
+      </div>
+      <div class="modal-body-stack">
+        <p class="muted-text" style="margin:0">Klik tombol <strong>Kirim WA</strong> pada tiap nomor penerima di bawah (mencegah popup diblokir browser). Semua kiriman otomatis dicatat di riwayat.</p>
+        <div class="broadcast-list" id="bcastList"></div>
+        <div class="form-row">
+          <label>Isi Pesan</label>
+          <textarea id="bcastMessage" rows="6"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer modal-footer-between">
+        <div class="inline-btn-row">
+          <button type="button" class="btn btn-outline btn-sm" id="btnBcastCopy">Salin Pesan</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btnBcastNoNum">Buka WA Pilih Kontak Manual</button>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="btnCloseBcastModal2">Selesai</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
