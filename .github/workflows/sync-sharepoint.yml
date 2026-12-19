@@ -1,0 +1,90 @@
+name: Sync SharePoint & Update Pages
+
+on:
+  schedule:
+    # Jalan otomatis setiap 1 jam (UTC)
+    - cron: "0 * * * *"
+  push:
+    branches: ["main", "master"]
+    paths:
+      - "data/custom-schedules.json"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "sync-and-pages"
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    env:
+      TZ: Asia/Makassar
+      SNT_SHAREPOINT_URL: ${{ secrets.SNT_SHAREPOINT_URL }}
+      SNL_SHAREPOINT_URL: ${{ secrets.SNL_SHAREPOINT_URL }}
+      SNT_SHAREPOINT_VIEW_URL: ${{ secrets.SNT_SHAREPOINT_VIEW_URL }}
+      SNL_SHAREPOINT_VIEW_URL: ${{ secrets.SNL_SHAREPOINT_VIEW_URL }}
+      WA_PROVIDER: ${{ secrets.WA_PROVIDER }}
+      WA_API_TOKEN: ${{ secrets.WA_API_TOKEN }}
+      WA_WEBHOOK_URL: ${{ secrets.WA_WEBHOOK_URL }}
+      WA_EXTRA_KEY: ${{ secrets.WA_EXTRA_KEY }}
+      WA_SNT_NUMBERS: ${{ secrets.WA_SNT_NUMBERS }}
+      WA_SNL_NUMBERS: ${{ secrets.WA_SNL_NUMBERS }}
+      WA_REMINDER_DAYS: ${{ secrets.WA_REMINDER_DAYS }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Sync Excel from SharePoint
+        shell: pwsh
+        run: |
+          ./sync-parser.ps1
+
+      - name: Auto-send WhatsApp notifications (4+ numbers)
+        shell: pwsh
+        run: |
+          ./scripts/send-wa-notify.ps1
+
+      - name: Commit updated PM data & WA state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/pm-data.json data/pm-data.js
+          if [ -f data/wa-sent-state.json ]; then
+            git add data/wa-sent-state.json
+          fi
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: auto-sync SharePoint & WA state ($(date '+%Y-%m-%d %H:%M %Z'))"
+            git push
+          else
+            echo "No data changes to commit."
+          fi
+
+      - name: Prepare static site files
+        run: |
+          mkdir -p _site/data
+          cp index.html styles.css app.js .nojekyll _site/
+          cp data/pm-data.json data/pm-data.js _site/data/
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "_site"
+
+  deploy:
+    needs: sync
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
