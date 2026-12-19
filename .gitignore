@@ -1,0 +1,15 @@
+# Cache file Excel lokal & file sementara
+data/cache/*.xlsx
+*.tmp
+
+# Konfigurasi & log lokal (hindari upload token/nomor WA ke GitHub)
+data/wa-config.json
+data/wa-logs.json
+
+# Environment & file OS
+.env
+.env.*
+.DS_Store
+Thumbs.db
+desktop.ini
+_site/
