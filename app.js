@@ -1180,8 +1180,14 @@
     reader.onload = (e) => {
       try {
         const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
-        const targetSheet = unit === "SNT" ? "SC GW05" : "TRK";
+        const targetSheet = unit === "SNT" ? "GW05" : "TRK";
         const tasks = [];
+        const monthMap = {
+          January: "Januari", February: "Februari", March: "Maret",
+          April: "April", May: "Mei", June: "Juni",
+          July: "Juli", August: "Agustus", September: "September",
+          October: "Oktober", November: "November", December: "Desember"
+        };
         const excelToISO = (val) => {
           if (!val || val === "#N/A" || val === "-") return "";
           if (typeof val === "number" && val > 40000) {
@@ -1191,41 +1197,80 @@
           const s = String(val).trim();
           const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
           if (m) return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+          if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
           return "";
         };
 
         for (const sName of wb.SheetNames) {
           if (sName !== targetSheet) continue;
           const rows = XLSX.utils.sheet_to_json(wb.Sheets[sName], { header: 1, defval: "" });
-          for (let r = 2; r < rows.length; r++) {
+          const headerB = String((rows[0] && rows[0][1]) || "").toLowerCase();
+          const is2027 = headerB.includes("pekerjaan");
+          for (let r = is2027 ? 1 : 2; r < rows.length; r++) {
             const row = rows[r];
-            if (!row[0] || row[0] === "#N/A") continue;
-            const sd = excelToISO(row[6]), ed = excelToISO(row[7]);
-            if (!sd && !ed) continue;
-            const isSnt = unit === "SNT";
-            const exec1 = isSnt ? "" : String(row[13] || "").trim();
-            const exec2 = isSnt ? String(row[13] || "").trim() : String(row[14] || "").trim();
-            tasks.push({
-              id: `${unit}-${sName.replace(/\s+/g, "")}-${r + 1}`,
-              unit, sheet: sName,
-              task: String(row[0]).trim(),
-              period: String(row[1] || "").trim(),
-              equipment: String(row[2] || "General").trim(),
-              month: String(row[3] || "").trim(),
-              week: String(row[4] || "").trim().toUpperCase(),
-              startDate: sd, endDate: ed,
-              location: String(row[8] || sName).trim(),
-              siteCode: String(row[9] || sName).trim(),
-              reschedule: String(row[10] || "No").trim(),
-              rescheduleNote: String(row[11] || "").trim(),
-              executor: exec1 && exec2 ? `${exec1} - ${exec2}` : (exec2 || exec1),
-              realizationDate: excelToISO(isSnt ? row[14] : row[15]),
-              timeliness: String((isSnt ? row[15] : row[16]) || "").trim(),
-              reportNo: String((isSnt ? row[17] : row[18]) || "").trim(),
-              nextcloud: String((isSnt ? row[18] : row[19]) || "").trim(),
-              pmStatus: String((isSnt ? row[19] : row[20]) || "").trim(),
-              notes: String((isSnt ? row[25] : row[21]) || "").trim()
-            });
+            if (is2027) {
+              const taskName = String(row[1] || "").trim();
+              if (!taskName || taskName === "#N/A") continue;
+              const resched = String(row[26] || "No").trim();
+              let sd = excelToISO(row[13]), ed = excelToISO(row[14]);
+              if (resched === "Yes") {
+                sd = excelToISO(row[29]) || sd;
+                ed = excelToISO(row[30]) || ed;
+              }
+              if (!sd && !ed) continue;
+              const mRaw = String(row[10] || "").trim();
+              const execName = String(row[32] || "").trim();
+              const execGrp = String(row[21] || row[20] || "").trim();
+              tasks.push({
+                id: `${unit}-${sName.replace(/\s+/g, "")}-${r + 1}`,
+                unit, sheet: sName,
+                task: taskName,
+                period: String(row[3] || row[2] || "").trim(),
+                equipment: String(row[4] || "General").trim(),
+                month: monthMap[mRaw] || mRaw,
+                week: String((resched === "Yes" && row[28]) ? row[28] : (row[11] || "")).trim().toUpperCase(),
+                startDate: sd, endDate: ed,
+                location: String(row[16] || "Tarakan").trim(),
+                siteCode: String(row[17] || sName).trim(),
+                reschedule: resched,
+                rescheduleNote: String(row[27] || "").trim(),
+                executor: (execName && execName !== "-") ? execName : execGrp,
+                realizationDate: excelToISO(row[33]),
+                timeliness: String(row[34] || "").trim(),
+                reportNo: String(row[25] || "").trim(),
+                nextcloud: String(row[36] || "").trim(),
+                pmStatus: String(row[37] || "").trim(),
+                notes: String(row[38] || "").trim()
+              });
+            } else {
+              if (!row[0] || row[0] === "#N/A") continue;
+              const sd = excelToISO(row[6]), ed = excelToISO(row[7]);
+              if (!sd && !ed) continue;
+              const isSnt = unit === "SNT";
+              const exec1 = isSnt ? "" : String(row[13] || "").trim();
+              const exec2 = isSnt ? String(row[13] || "").trim() : String(row[14] || "").trim();
+              tasks.push({
+                id: `${unit}-${sName.replace(/\s+/g, "")}-${r + 1}`,
+                unit, sheet: sName,
+                task: String(row[0]).trim(),
+                period: String(row[1] || "").trim(),
+                equipment: String(row[2] || "General").trim(),
+                month: String(row[3] || "").trim(),
+                week: String(row[4] || "").trim().toUpperCase(),
+                startDate: sd, endDate: ed,
+                location: String(row[8] || sName).trim(),
+                siteCode: String(row[9] || sName).trim(),
+                reschedule: String(row[10] || "No").trim(),
+                rescheduleNote: String(row[11] || "").trim(),
+                executor: exec1 && exec2 ? `${exec1} - ${exec2}` : (exec2 || exec1),
+                realizationDate: excelToISO(isSnt ? row[14] : row[15]),
+                timeliness: String((isSnt ? row[15] : row[16]) || "").trim(),
+                reportNo: String((isSnt ? row[17] : row[18]) || "").trim(),
+                nextcloud: String((isSnt ? row[18] : row[19]) || "").trim(),
+                pmStatus: String((isSnt ? row[19] : row[20]) || "").trim(),
+                notes: String((isSnt ? row[25] : row[21]) || "").trim()
+              });
+            }
           }
         }
         if (unit === "SNT") { state.raw.snt = tasks; state.raw.meta.sntCount = tasks.length; }
@@ -1482,7 +1527,7 @@
       const item = {
         id: existingId || `CUSTOM-${unit}-${Date.now()}`,
         unit,
-        sheet: unit === "SNT" ? "SC GW05" : "TRK",
+        sheet: unit === "SNT" ? "GW05" : "TRK",
         task: document.getElementById("schedTask").value.trim(),
         period: document.getElementById("schedPeriod").value.trim() || "Ad-hoc",
         equipment: document.getElementById("schedEquipment").value.trim() || "General",
