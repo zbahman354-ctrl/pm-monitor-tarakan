@@ -26,14 +26,14 @@ Agar WhatsApp terkirim **otomatis di background** bahkan saat HP/laptop mati:
 1. Buka dashboard → menu **Sync & WA** → isi **minimal 4 nomor** untuk SNT dan/atau SNL (bisa klik **+ Tambah Nomor** untuk 5, 6, dst.).
 2. Klik **Simpan Daftar Nomor**, lalu klik **Salin Secret SNT** dan **Salin Secret SNL**.
 3. Di repository GitHub, buka **Settings → Secrets and variables → Actions → New repository secret**, lalu tambahkan:
-   - `WA_PROVIDER` : `fonnte` *(didukung juga: `wablas`, `callmebot`, `meta`, `webhook`)*
-   - `WA_API_TOKEN` : API token gateway WhatsApp Anda
-   - `WA_SNT_NUMBERS` : paste hasil *Salin Secret SNT* (contoh: `62811xxx,62812xxx,62813xxx,62814xxx`)
+   - `WA_PROVIDER` : `callmebot` *(100% gratis)* atau `fonnte` *(paket gratis tersedia)* — didukung juga: `wablas`, `meta`, `webhook`
+   - `WA_API_TOKEN` : API token gateway WA (tidak wajib untuk `callmebot`)
+   - `WA_SNT_NUMBERS` : paste hasil *Salin Secret SNT* (contoh `fonnte`: `62811xxx,62812xxx,62813xxx,62814xxx`; contoh `callmebot`: `62811xxx:apikey1,62812xxx:apikey2,62813xxx:apikey3,62814xxx:apikey4`)
    - `WA_SNL_NUMBERS` : paste hasil *Salin Secret SNL*
    - `WA_REMINDER_DAYS` *(opsional, default `3`)* : kirim pengingat mulai H- berapa
    - `WA_WEBHOOK_URL` *(opsional, khusus `wablas` / `webhook`)*
-   - `WA_EXTRA_KEY` *(opsional, Phone Number ID untuk `meta` / API Key untuk `callmebot`)*
-4. Opsional (privasi link SharePoint): tambahkan `SNT_SHAREPOINT_URL` dan `SNL_SHAREPOINT_URL` di Secrets.
+   - `WA_EXTRA_KEY` *(opsional, Phone Number ID untuk `meta` / API Key default untuk `callmebot`)*
+4. Sumber data SharePoint 2027 (SNT di sheet `GW05`, SNL di sheet `TRK`) sudah tertanam di `sync-parser.ps1`. Opsional untuk privasi, simpan URL di Secret `SHAREPOINT_URL` dan `SHAREPOINT_VIEW_URL`.
 
 Anti-spam sudah otomatis aktif lewat `data/wa-sent-state.json` — setiap jadwal baru dan digest harian hanya dikirim sekali per nomor.
 
