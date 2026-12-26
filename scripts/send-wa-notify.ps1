@@ -32,14 +32,20 @@ function Normalize-Phone([string]$num) {
 function Parse-PhoneList([string]$raw) {
   if ([string]::IsNullOrWhiteSpace($raw)) { return @() }
   $parts = $raw -split '[,;\r\n]+'
-  $unique = New-Object System.Collections.Generic.List[string]
+  $seen = New-Object System.Collections.Generic.List[string]
+  $out = @()
   foreach ($p in $parts) {
-    $norm = Normalize-Phone $p
-    if ($norm.Length -ge 8 -and -not $unique.Contains($norm)) {
-      $unique.Add($norm)
+    $trimmed = $p.Trim()
+    if (-not $trimmed) { continue }
+    $pair = $trimmed -split ':', 2
+    $norm = Normalize-Phone $pair[0]
+    $key = if ($pair.Count -gt 1) { $pair[1].Trim() } else { "" }
+    if ($norm.Length -ge 8 -and -not $seen.Contains($norm)) {
+      $seen.Add($norm)
+      $out += [PSCustomObject]@{ phone = $norm; apiKey = $key }
     }
   }
-  return @($unique)
+  return ,$out
 }
 
 function Get-SentState {
@@ -64,9 +70,10 @@ function Save-SentState([string[]]$keys) {
   [System.IO.File]::WriteAllText($SentStatePath, $json, [System.Text.UTF8Encoding]::new($false))
 }
 
-function Send-GatewayMessage([string]$target, [string]$message, [string]$unit, [string]$dedupKey) {
+function Send-GatewayMessage([string]$target, [string]$message, [string]$unit, [string]$dedupKey, [string]$perNumberKey = "") {
   if ($DryRun) {
-    Write-Output "[DRY-RUN] Would send via '$Provider' to $target ($dedupKey)"
+    $keyInfo = if ($perNumberKey) { " key=set" } else { "" }
+    Write-Output "[DRY-RUN] Would send via '$Provider' to $target$keyInfo ($dedupKey)"
     return $true
   }
   try {
@@ -87,10 +94,11 @@ function Send-GatewayMessage([string]$target, [string]$message, [string]$unit, [
       return $true
     }
     elseif ($Provider -eq "callmebot") {
-      if (-not $ExtraKey) { throw "WA_EXTRA_KEY (CallMeBot API Key) belum diisi" }
+      $cmbKey = if ($perNumberKey) { $perNumberKey } else { $ExtraKey }
+      if (-not $cmbKey) { throw "CallMeBot API Key belum diisi (pakai format nomor:apikey di WA_SNT_NUMBERS/WA_SNL_NUMBERS atau WA_EXTRA_KEY)" }
       $enc = [System.Uri]::EscapeDataString($message)
       $iwrParams = @{
-        Uri        = "https://api.callmebot.com/whatsapp.php?phone=$target&text=$enc&apikey=$ExtraKey"
+        Uri        = "https://api.callmebot.com/whatsapp.php?phone=$target&text=$enc&apikey=$cmbKey"
         TimeoutSec = 25
       }
       if ($PSVersionTable.PSVersion.Major -lt 6) { $iwrParams["UseBasicParsing"] = $true }
@@ -158,12 +166,13 @@ $todayStr = (Get-Date).ToString("yyyy-MM-dd")
 $todayDt = [datetime]::ParseExact($todayStr, "yyyy-MM-dd", [System.Globalization.CultureInfo]::InvariantCulture)
 $totalSent = 0
 
-function Broadcast-ToUnit([string]$unitName, [string[]]$numbers, [string]$message, [string]$baseKey) {
+function Broadcast-ToUnit([string]$unitName, $recipients, [string]$message, [string]$baseKey) {
   $okCount = 0
-  foreach ($num in $numbers) {
+  foreach ($r in $recipients) {
+    $num = $r.phone
     $perNumKey = "$baseKey|$num"
     if ($sentKeys.Contains($perNumKey)) { continue }
-    $ok = Send-GatewayMessage $num $message $unitName $perNumKey
+    $ok = Send-GatewayMessage $num $message $unitName $perNumKey $r.apiKey
     if ($ok) {
       $sentKeys.Add($perNumKey)
       $okCount++
@@ -188,12 +197,11 @@ foreach ($unitName in @("SNT", "SNL")) {
     # 1) Immediate notification when a new custom schedule is added via website
     if ($t.isCustom -eq $true -or ([string]$t.id).StartsWith("CUSTOM-")) {
       $newKey = "NEW-SCHED|$unitName|$($t.id)"
-      $alreadySentAny = $false
-      foreach ($num in $numbers) {
-        if (-not $sentKeys.Contains("$newKey|$num")) { $alreadySentAny = $false; break }
-        $alreadySentAny = $true
+      $alreadySentAll = $true
+      foreach ($r in $numbers) {
+        if (-not $sentKeys.Contains("$newKey|$($r.phone)")) { $alreadySentAll = $false; break }
       }
-      if (-not $alreadySentAny) {
+      if (-not $alreadySentAll) {
         $newMsg = "*[JADWAL PM BARU - $unitName]*`nSite: *$($t.siteCode) ($($t.location))*`nPekerjaan: *$($t.task)*`nEquipment: $($t.equipment) | Periode: $($t.period)`nJadwal: $($t.week) ($($t.startDate) s/d $($t.endDate))`nEksekutor: $($t.executor)`n`nMohon dipersiapkan & dilakukan tindak lanjut sesuai jadwal."
         $totalSent += Broadcast-ToUnit $unitName $numbers $newMsg $newKey
       }
