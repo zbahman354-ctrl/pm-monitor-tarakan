@@ -24,6 +24,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       TZ: Asia/Makassar
+      SHAREPOINT_URL: ${{ secrets.SHAREPOINT_URL }}
+      SHAREPOINT_VIEW_URL: ${{ secrets.SHAREPOINT_VIEW_URL }}
       SNT_SHAREPOINT_URL: ${{ secrets.SNT_SHAREPOINT_URL }}
       SNL_SHAREPOINT_URL: ${{ secrets.SNL_SHAREPOINT_URL }}
       SNT_SHAREPOINT_VIEW_URL: ${{ secrets.SNT_SHAREPOINT_VIEW_URL }}
